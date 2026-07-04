@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>World Cup 2026 — Prediction Game</title>
+<style>
+  :root{
+    --bg:#0d1117; --card:#161d27; --card2:#1c2532; --line:#2b3648;
+    --text:#e8edf4; --muted:#8b99ad;
+    --ok:#3fce7c; --bad:#ff6470; --gold:#ffd75e;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; padding-bottom:60px;}
+  .wrap{max-width:1050px; margin:0 auto; padding:0 16px;}
+
+  header{padding:28px 0 10px; text-align:center;}
+  header h1{font-size:26px; letter-spacing:.5px;}
+  header h1 span{color:var(--gold);}
+  header p{color:var(--muted); font-size:13px; margin-top:4px;}
+
+  .scoreboard{display:flex; gap:12px; justify-content:center; margin:18px 0 6px; flex-wrap:wrap;}
+  .pcard{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 18px; text-align:center; min-width:150px; position:relative;}
+  .pcard.leader{border-color:var(--gold); box-shadow:0 0 14px rgba(255,215,94,.15);}
+  .pcard .crown{position:absolute; top:-12px; left:50%; transform:translateX(-50%); font-size:16px;}
+  .pcard .rm{position:absolute; top:6px; right:8px; background:none; border:none; color:var(--muted); cursor:pointer; font-size:12px;}
+  .pcard .rm:hover{color:var(--bad);}
+  .pcard input{background:transparent; border:none; border-bottom:1px dashed transparent; color:inherit; font-size:15px; font-weight:600; text-align:center; width:120px; outline:none;}
+  .pcard input:hover,.pcard input:focus{border-bottom-color:var(--muted);}
+  .pcard .pts{font-size:32px; font-weight:800; margin-top:2px;}
+  .pcard .sub{font-size:11px; color:var(--muted);}
+  .dot{display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; vertical-align:middle;}
+
+  .toolbar{display:flex; gap:10px; justify-content:center; margin:14px 0 4px; flex-wrap:wrap;}
+  .btn{background:var(--card2); color:var(--text); border:1px solid var(--line); border-radius:9px; padding:8px 16px; font-size:13px; cursor:pointer;}
+  .btn:hover{border-color:var(--muted);}
+  .btn.primary{background:#1f6feb; border-color:#1f6feb;}
+  .btn.danger:hover{border-color:var(--bad); color:var(--bad);}
+  #copiedMsg{color:var(--ok); font-size:12px; text-align:center; height:16px;}
+
+  .tabs{display:flex; gap:6px; justify-content:center; margin:16px 0; flex-wrap:wrap;}
+  .tab{padding:8px 18px; border-radius:20px; background:var(--card); border:1px solid var(--line); color:var(--muted); cursor:pointer; font-size:13px; font-weight:600;}
+  .tab.active{color:var(--text); border-color:var(--gold); background:var(--card2);}
+
+  h2.round{font-size:17px; margin:26px 0 12px; color:var(--gold); letter-spacing:.4px;}
+  .matches{display:grid; grid-template-columns:repeat(auto-fill,minmax(440px,1fr)); gap:14px;}
+  @media(max-width:520px){.matches{grid-template-columns:1fr;}}
+
+  .match{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px;}
+  .match.done{border-color:#2f4a3a;}
+  .mhead{display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-bottom:10px;}
+  .teams{display:flex; align-items:center; gap:10px; margin-bottom:12px; font-size:16px; font-weight:700;}
+  .teams .t{flex:1; text-align:center; padding:8px 4px; border-radius:10px; background:var(--card2);}
+  .teams .t.win{outline:2px solid var(--ok);}
+  .teams .t.lose{opacity:.45;}
+  .teams .vs{color:var(--muted); font-size:12px; font-weight:400;}
+  .flag{font-size:20px; margin-right:6px;}
+
+  .pickrow{display:flex; align-items:center; gap:8px; margin-top:8px; font-size:13px;}
+  .pickrow .pname{width:96px; color:var(--muted); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .chip{flex:1; text-align:center; padding:6px 4px; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--text); cursor:pointer; font-size:13px;}
+  .chip:hover{border-color:var(--muted);}
+  .chip.correct{border-color:var(--ok) !important; background:rgba(63,206,124,.14) !important;}
+  .chip.wrong{border-color:var(--bad) !important; background:rgba(255,100,112,.10) !important; opacity:.75;}
+  .mark{font-size:12px; width:16px; text-align:center;}
+  .mark.ok{color:var(--ok);} .mark.bad{color:var(--bad);}
+
+  .resultrow{display:flex; align-items:center; gap:8px; margin-top:12px; padding-top:10px; border-top:1px dashed var(--line); font-size:13px;}
+  .resultrow .pname{width:96px; color:var(--gold); font-size:12px; font-weight:700;}
+  .chip.res.sel{border-color:var(--ok); background:rgba(63,206,124,.16); font-weight:700;}
+  .clearres{background:none; border:none; color:var(--muted); cursor:pointer; font-size:14px;}
+  .clearres:hover{color:var(--bad);}
+  .pending{color:var(--muted); font-size:13px; font-style:italic; padding:6px 0;}
+
+  /* bracket */
+  .bracket{display:flex; gap:10px; overflow-x:auto; padding:10px 2px 20px;}
+  .bcol{display:flex; flex-direction:column; justify-content:space-around; gap:10px; min-width:172px; flex:1;}
+  .bcol h3{font-size:11px; color:var(--muted); text-align:center; text-transform:uppercase; letter-spacing:1px;}
+  .bmatch{background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; font-size:13px;}
+  .brow{display:flex; align-items:center; gap:5px; padding:7px 10px;}
+  .brow+.brow{border-top:1px solid var(--line);}
+  .brow.win{background:rgba(63,206,124,.10); font-weight:700;}
+  .brow.lose{opacity:.5;}
+  .brow .nm{flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .brow .dot{width:7px; height:7px; margin:0;}
+  .champ{background:linear-gradient(135deg,#2a2410,#161d27); border:1px solid var(--gold); border-radius:12px; padding:16px 10px; text-align:center;}
+  .champ .lbl{font-size:10px; color:var(--gold); letter-spacing:2px; text-transform:uppercase;}
+  .champ .nm{font-size:16px; font-weight:800; margin-top:6px;}
+
+  /* chart */
+  .chart{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; margin-top:20px;}
+  .chart h3{font-size:14px; margin-bottom:14px;}
+  .cgroup{margin-bottom:12px;}
+  .cgroup .lbl{font-size:12px; color:var(--muted); margin-bottom:4px;}
+  .barrow{display:flex; align-items:center; gap:8px; margin:3px 0;}
+  .barrow .who{width:90px; font-size:11px; color:var(--muted); text-align:right; white-space:nowrap; overflow:hidden;}
+  .bar{height:14px; border-radius:4px; min-width:2px; transition:width .4s;}
+  .barrow .val{font-size:12px; font-weight:700;}
+  footer{text-align:center; color:var(--muted); font-size:11px; margin-top:34px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🏆 World Cup 2026 <span>Prediction Game</span></h1>
+    <p>Round of 16 → Final · 1 point per correct pick · click a name to rename · any number of players</p>
+  </header>
+
+  <div class="scoreboard" id="scoreboard"></div>
+
+  <div class="toolbar">
+    <button class="btn" onclick="addPlayer()">➕ Add player</button>
+    <button class="btn primary" onclick="shareLink()">🔗 Copy share link</button>
+    <button class="btn danger" onclick="resetAll()">Reset picks & results</button>
+  </div>
+  <div id="copiedMsg"></div>
+
+  <div class="tabs">
+    <div class="tab active" data-view="picks" onclick="setView('picks')">Picks & Results</div>
+    <div class="tab" data-view="bracket" onclick="setView('bracket')">Bracket</div>
+  </div>
+
+  <div id="view-picks"></div>
+  <div id="view-bracket" style="display:none"></div>
+
+  <div class="chart" id="chart"></div>
+
+  <footer id="legend"></footer>
+</div>
+
+<script>
+/* ===== CORE-LOGIC-START ===== */
+const TEAMS = {
+  CAN:{n:"Canada",f:"🇨🇦"}, MAR:{n:"Morocco",f:"🇲🇦"}, PAR:{n:"Paraguay",f:"🇵🇾"}, FRA:{n:"France",f:"🇫🇷"},
+  BRA:{n:"Brazil",f:"🇧🇷"}, NOR:{n:"Norway",f:"🇳🇴"}, MEX:{n:"Mexico",f:"🇲🇽"}, ENG:{n:"England",f:"🏴󠁧󠁢󠁥󠁮󠁧󠁿"},
+  POR:{n:"Portugal",f:"🇵🇹"}, ESP:{n:"Spain",f:"🇪🇸"}, USA:{n:"USA",f:"🇺🇸"}, BEL:{n:"Belgium",f:"🇧🇪"},
+  ARG:{n:"Argentina",f:"🇦🇷"}, EGY:{n:"Egypt",f:"🇪🇬"}, SUI:{n:"Switzerland",f:"🇨🇭"}, COL:{n:"Colombia",f:"🇨🇴"}
+};
+// Official 2026 bracket: QF1=W(m1,m2), QF2=W(m5,m6), QF3=W(m3,m4), QF4=W(m7,m8)
+const MATCHES = [
+  {id:"m1", round:"R16", label:"R16 · Jul 4 · Houston",      teams:["CAN","MAR"]},
+  {id:"m2", round:"R16", label:"R16 · Jul 4 · Philadelphia", teams:["PAR","FRA"]},
+  {id:"m3", round:"R16", label:"R16 · Jul 5 · New York/NJ",  teams:["BRA","NOR"]},
+  {id:"m4", round:"R16", label:"R16 · Jul 5 · Mexico City",  teams:["MEX","ENG"]},
+  {id:"m5", round:"R16", label:"R16 · Jul 6 · Dallas",       teams:["POR","ESP"]},
+  {id:"m6", round:"R16", label:"R16 · Jul 6 · Seattle",      teams:["USA","BEL"]},
+  {id:"m7", round:"R16", label:"R16 · Jul 7 · Atlanta",      teams:["ARG","EGY"]},
+  {id:"m8", round:"R16", label:"R16 · Jul 7 · Vancouver",    teams:["SUI","COL"]},
+  {id:"q1", round:"QF",  label:"QF · Jul 9 · Boston",        feeds:["m1","m2"]},
+  {id:"q2", round:"QF",  label:"QF · Jul 10 · Los Angeles",  feeds:["m5","m6"]},
+  {id:"q3", round:"QF",  label:"QF · Jul 11 · Miami",        feeds:["m3","m4"]},
+  {id:"q4", round:"QF",  label:"QF · Jul 11 · Kansas City",  feeds:["m7","m8"]},
+  {id:"s1", round:"SF",  label:"SF · Jul 14 · Dallas",       feeds:["q1","q2"]},
+  {id:"s2", round:"SF",  label:"SF · Jul 15 · Atlanta",      feeds:["q3","q4"]},
+  {id:"f1", round:"F",   label:"Final · Jul 19 · New Jersey",feeds:["s1","s2"]}
+];
+const ROUNDS = [["R16","Round of 16"],["QF","Quarterfinals"],["SF","Semifinals"],["F","Final"]];
+const byId = Object.fromEntries(MATCHES.map(m=>[m.id,m]));
+
+// resolve the two teams of a match given results so far; null if unknown
+function matchTeams(m, results){
+  if(m.teams) return m.teams.slice();
+  return m.feeds.map(fid=>results[fid] || null);
+}
+// prune picks/results that reference teams no longer valid upstream
+function sanitize(state){
+  const P = state.players.length;
+  for(const m of MATCHES){
+    const t = matchTeams(m, state.results);
+    if(state.results[m.id] && !t.includes(state.results[m.id])) delete state.results[m.id];
+    const t2 = matchTeams(m, state.results);
+    if(state.picks[m.id]){
+      // keep pick arrays sized to player count
+      state.picks[m.id].length = P;
+      for(let p=0; p<P; p++){
+        const pk = state.picks[m.id][p];
+        if(pk && !t2.includes(pk)) state.picks[m.id][p] = null;
+      }
+    }
+  }
+  return state;
+}
+function scores(state){
+  const P = state.players.length;
+  const s = {total:Array(P).fill(0), rounds:{}};
+  for(const [rk] of ROUNDS) s.rounds[rk]=Array(P).fill(0);
+  for(const m of MATCHES){
+    const res = state.results[m.id];
+    if(!res) continue;
+    for(let p=0; p<P; p++){
+      if((state.picks[m.id]||[])[p] === res){ s.total[p]++; s.rounds[m.round][p]++; }
+    }
+  }
+  return s;
+}
+function removePlayerData(state, i){
+  state.players.splice(i,1);
+  for(const mid in state.picks){ state.picks[mid].splice(i,1); }
+}
+/* ===== CORE-LOGIC-END ===== */
+
+const PALETTE = ["#4cc2ff","#ffb84c","#ff6ec7","#7ee787","#b48cff","#ff8a5c","#5ce1e6","#f2e85c","#8fd14f","#ff9ecb"];
+const color = i => PALETTE[i % PALETTE.length];
+
+const LS_KEY = "wc2026game";
+let state = {players:["Harvey","Friend"], picks:{}, results:{}};
+
+function load(){
+  try{
+    const h = location.hash.match(/#s=(.+)/);
+    if(h){ state = JSON.parse(decodeURIComponent(escape(atob(h[1])))); save(); history.replaceState(null,"",location.pathname+location.search); return; }
+  }catch(e){}
+  try{ const raw = localStorage.getItem(LS_KEY); if(raw) state = JSON.parse(raw); }catch(e){}
+  if(!Array.isArray(state.players) || state.players.length<1) state = {players:["Player 1","Player 2"], picks:{}, results:{}};
+}
+function save(){
+  sanitize(state);
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){}
+}
+function encoded(){ return btoa(unescape(encodeURIComponent(JSON.stringify(state)))); }
+
+function shareLink(){
+  const url = location.href.startsWith("http")
+    ? location.origin+location.pathname+"#s="+encoded()
+    : location.href.split("#")[0]+"#s="+encoded();
+  (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(()=>{
+    flash("Link copied! Anyone who opens it sees the current game state.");
+  }).catch(()=>{ prompt("Copy this link:", url); });
+}
+function flash(msg){
+  const el = document.getElementById("copiedMsg");
+  el.textContent = msg; setTimeout(()=>{ if(el.textContent===msg) el.textContent=""; }, 4000);
+}
+function resetAll(){
+  if(confirm("Clear ALL picks and results? (players are kept)")){ state.picks={}; state.results={}; save(); render(); }
+}
+function addPlayer(){
+  const name = prompt("New player's name:", "Player "+(state.players.length+1));
+  if(name===null) return;
+  state.players.push(name.trim()||("Player "+(state.players.length+1)));
+  for(const mid in state.picks) state.picks[mid].push(null);
+  save(); render();
+}
+function removePlayer(i){
+  if(state.players.length<=2){ alert("A game needs at least 2 players."); return; }
+  if(!confirm(`Remove ${state.players[i]} and all their picks?`)) return;
+  removePlayerData(state, i);
+  save(); render();
+}
+function setPick(mid, pIdx, team){
+  if(!state.picks[mid]) state.picks[mid]=Array(state.players.length).fill(null);
+  state.picks[mid][pIdx] = state.picks[mid][pIdx]===team ? null : team;
+  save(); render();
+}
+function setResult(mid, team){
+  state.results[mid] = state.results[mid]===team ? undefined : team;
+  if(state.results[mid]===undefined) delete state.results[mid];
+  save(); render();
+}
+function setName(i, v){ state.players[i] = v.trim()||("Player "+(i+1)); save(); renderScore(); renderChart(); renderLegend(); }
+function setView(v){
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active", t.dataset.view===v));
+  document.getElementById("view-picks").style.display = v==="picks"?"":"none";
+  document.getElementById("view-bracket").style.display = v==="bracket"?"":"none";
+  if(v==="bracket") renderBracket();
+}
+const tHtml = c => c ? `<span class="flag">${TEAMS[c].f}</span>${TEAMS[c].n}` : "—";
+const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+
+function renderScore(){
+  const s = scores(state);
+  const max = Math.max(...s.total);
+  const leaders = s.total.filter(v=>v===max).length;
+  const showCrown = i => max>0 && leaders===1 && s.total[i]===max;
+  document.getElementById("scoreboard").innerHTML = state.players.map((name,i)=>`
+    <div class="pcard ${showCrown(i)?'leader':''}">
+      ${showCrown(i)?'<div class="crown">👑</div>':''}
+      ${state.players.length>2?`<button class="rm" title="remove player" onclick="removePlayer(${i})">✕</button>`:''}
+      <div><span class="dot" style="background:${color(i)}"></span><input value="${esc(name)}" onchange="setName(${i},this.value)"></div>
+      <div class="pts" style="color:${color(i)}">${s.total[i]}</div>
+      <div class="sub">points</div>
+    </div>`).join("");
+}
+
+function renderPicks(){
+  let html = "";
+  for(const [rk, rname] of ROUNDS){
+    html += `<h2 class="round">${rname}</h2><div class="matches">`;
+    for(const m of MATCHES.filter(x=>x.round===rk)){
+      const t = matchTeams(m, state.results);
+      const res = state.results[m.id];
+      const ready = t[0] && t[1];
+      html += `<div class="match ${res?'done':''}"><div class="mhead"><span>${m.label}</span><span>${res?'✅ played':''}</span></div>`;
+      html += `<div class="teams">
+        <div class="t ${res? (res===t[0]?'win':'lose'):''}">${ready?tHtml(t[0]):placeholder(m,0)}</div>
+        <div class="vs">vs</div>
+        <div class="t ${res? (res===t[1]?'win':'lose'):''}">${ready?tHtml(t[1]):placeholder(m,1)}</div>
+      </div>`;
+      if(ready){
+        for(let p=0; p<state.players.length; p++){
+          const pk = (state.picks[m.id]||[])[p];
+          html += `<div class="pickrow"><span class="pname"><span class="dot" style="background:${color(p)}"></span>${esc(state.players[p])}</span>`;
+          for(const c of t){
+            let cls = "chip", sty = "";
+            if(pk===c){
+              if(res) cls += res===pk ? " correct" : " wrong";
+              else sty = `border-color:${color(p)};background:${color(p)}22`;
+            }
+            html += `<button class="${cls}" style="${sty}" onclick="setPick('${m.id}',${p},'${c}')">${TEAMS[c].f} ${TEAMS[c].n}</button>`;
+          }
+          html += `<span class="mark ${pk&&res ? (pk===res?'ok':'bad'):''}">${pk&&res ? (pk===res?'✓':'✗') : ''}</span></div>`;
+        }
+        html += `<div class="resultrow"><span class="pname">⚽ Winner</span>`;
+        for(const c of t){
+          html += `<button class="chip res ${res===c?'sel':''}" onclick="setResult('${m.id}','${c}')">${TEAMS[c].f} ${TEAMS[c].n}</button>`;
+        }
+        html += res ? `<button class="clearres" title="clear result" onclick="setResult('${m.id}','${res}')">✕</button>` : `<span class="mark"></span>`;
+        html += `</div>`;
+      } else {
+        html += `<div class="pending">Waiting for earlier results — picks unlock when both teams are known.</div>`;
+      }
+      html += `</div>`;
+    }
+    html += `</div>`;
+  }
+  document.getElementById("view-picks").innerHTML = html;
+}
+function placeholder(m, i){
+  const src = byId[m.feeds[i]];
+  const names = {m1:"CAN/MAR",m2:"PAR/FRA",m3:"BRA/NOR",m4:"MEX/ENG",m5:"POR/ESP",m6:"USA/BEL",m7:"ARG/EGY",m8:"SUI/COL",q1:"QF1",q2:"QF2",q3:"QF3",q4:"QF4",s1:"SF1",s2:"SF2"};
+  return `<span style="color:var(--muted);font-weight:400;font-size:13px">Winner ${names[src.id]||src.id}</span>`;
+}
+
+function renderBracket(){
+  const cols = ROUNDS.map(([rk,rname])=>({name:rname, ms:MATCHES.filter(m=>m.round===rk)}));
+  let html = `<div class="bracket">`;
+  for(const col of cols){
+    html += `<div class="bcol"><h3>${col.name}</h3>`;
+    for(const m of col.ms){
+      const t = matchTeams(m, state.results);
+      const res = state.results[m.id];
+      html += `<div class="bmatch">`;
+      for(const i of [0,1]){
+        const c = t[i];
+        const cls = res && c ? (res===c?"win":"lose") : "";
+        const dots = c ? state.players.map((_,p)=>(state.picks[m.id]||[])[p]===c?`<span class="dot" style="background:${color(p)}" title="${esc(state.players[p])}"></span>`:"").join("") : "";
+        html += `<div class="brow ${cls}"><span class="nm">${c?TEAMS[c].f+" "+TEAMS[c].n:'<span style="color:var(--muted)">TBD</span>'}</span>${dots}${res===c?'<span>✔</span>':''}</div>`;
+      }
+      html += `</div>`;
+    }
+    html += `</div>`;
+  }
+  const champ = state.results["f1"];
+  html += `<div class="bcol" style="min-width:150px"><h3>&nbsp;</h3><div class="champ"><div class="lbl">Champion</div><div class="nm">${champ?TEAMS[champ].f+" "+TEAMS[champ].n:"🏆 ?"}</div></div></div>`;
+  html += `</div>`;
+  document.getElementById("view-bracket").innerHTML = html;
+}
+
+function renderChart(){
+  const s = scores(state);
+  const maxPer = {R16:8, QF:4, SF:2, F:1};
+  let html = `<h3>📊 Points by round</h3>`;
+  for(const [rk, rname] of ROUNDS){
+    html += `<div class="cgroup"><div class="lbl">${rname} (max ${maxPer[rk]})</div>`;
+    for(let p=0; p<state.players.length; p++){
+      const v = s.rounds[rk][p];
+      const w = maxPer[rk] ? (v/maxPer[rk]*100) : 0;
+      html += `<div class="barrow"><span class="who">${esc(state.players[p])}</span><div class="bar" style="background:${color(p)};width:${Math.max(w,1)}%"></div><span class="val">${v}</span></div>`;
+    }
+    html += `</div>`;
+  }
+  const done = Object.keys(state.results).length;
+  const totals = state.players.map((n,p)=>`${esc(n)}: <b style="color:${color(p)}">${s.total[p]}</b>`).join(" · ");
+  html += `<div class="lbl" style="color:var(--muted);font-size:12px">Matches decided: ${done} / 15 · Totals — ${totals}</div>`;
+  document.getElementById("chart").innerHTML = html;
+}
+
+function renderLegend(){
+  const ppl = state.players.map((n,i)=>`<span class="dot" style="background:${color(i)}"></span>${esc(n)}`).join(" · ");
+  document.getElementById("legend").innerHTML = `Legend: ${ppl} · ✓ correct · ✗ wrong · dots in the bracket show who picked that team`;
+}
+
+function render(){ renderScore(); renderPicks(); renderBracket(); renderChart(); renderLegend(); }
+load(); sanitize(state); render();
+</script>
+</body>
+</html>
